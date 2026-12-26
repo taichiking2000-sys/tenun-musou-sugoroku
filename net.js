@@ -12,6 +12,79 @@ function cleanStart(s){const z=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
 const LOGRE=/^((-?\d{1,6}|\*|[01][a-z0-9]{1,7})\.)*$/;
 const sumOf=G=>{let h=7;for(const c of JSON.stringify([G.round,G.k,G.star,G.types.join(''),G.players.map(p=>[p.pos,p.coins,p.stars,p.items,p.half,p.slow,p.poison,p.shield])]))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(36)};
 
+/* GitHub Pages用フォールバック: window.claude が無い公開ページでは PeerJS で部屋をつなぐ。
+   部屋番号のホストが中継役になり、全員の presence を配る。募集中一覧は公開ページでは出ない（番号で入る方式のみ）。 */
+function loadPeerJs(){return new Promise((res,rej)=>{if(window.Peer)return res();const s=document.createElement('script');s.src='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';s.onload=()=>window.Peer?res():rej(new Error('peerjs'));s.onerror=()=>rej(new Error('peerjs'));document.head.append(s)})}
+async function makePeerRoom(){
+ await loadPeerJs();
+ const hostId=code=>'tenun-musou-sugoroku-room-'+code;
+ const rndId=()=>'tenun-guest-'+Math.random().toString(36).slice(2,10);
+ function makeLobby(peer,isHost,hostConn){
+  let mine={},snap=new Map(),cbs=new Set(),closed=false;
+  const conns=new Map(); // host: connId -> {conn,presence,updatedAt}
+  const stamp=(id,presence)=>{const key=JSON.stringify(presence),old=snap.get(id);snap.set(id,{peer:id,kind:'viewer',sameTab:id===peer.id,updatedAt:old&&old.key===key?old.updatedAt:Date.now(),key,presence})};
+  const emit=()=>cbs.forEach(f=>{try{f()}catch{}});
+  const list=()=>[...snap.values()].map(({key,...p})=>p);
+  const broadcast=()=>{if(!isHost)return;const msg={t:'snap',peers:list().map(p=>({peer:p.peer,presence:p.presence}))};conns.forEach(({conn})=>{try{conn.send(msg)}catch{}})};
+  const applySnap=peers=>{const seen=new Set();for(const p of peers||[]){if(!p||typeof p.peer!=='string'||!p.presence||typeof p.presence!=='object')continue;seen.add(p.peer);stamp(p.peer,p.peer===peer.id?mine:p.presence)}for(const id of [...snap.keys()])if(!seen.has(id)&&id!==peer.id)snap.delete(id);stamp(peer.id,mine);emit()};
+  stamp(peer.id,mine);
+  if(isHost){
+   peer.on('connection',conn=>{
+    conns.set(conn.peer,{conn,presence:{},updatedAt:Date.now()});
+    conn.on('data',d=>{if(d&&d.t==='presence'&&d.presence&&typeof d.presence==='object'){const e=conns.get(conn.peer);if(e){e.presence={...e.presence,...d.presence};stamp(conn.peer,e.presence);broadcast();emit()}}});
+    conn.on('close',()=>{conns.delete(conn.peer);snap.delete(conn.peer);broadcast();emit()});
+    conn.on('error',()=>{conns.delete(conn.peer);snap.delete(conn.peer);broadcast();emit()});
+    const send0=()=>{try{conn.send({t:'snap',peers:list().map(p=>({peer:p.peer,presence:p.presence}))})}catch{}};
+    if(conn.open)send0();else conn.on('open',send0);
+   });
+  }else{
+   hostConn.on('data',d=>{if(d&&d.t==='snap')applySnap(d.peers)});
+   hostConn.on('close',()=>emit());hostConn.on('error',()=>emit());
+  }
+  return{
+   peers:list,
+   connected:()=>!closed&&!peer.disconnected&&!peer.destroyed&&(isHost||!!hostConn?.open),
+   async presence(p){mine={...mine,...p};stamp(peer.id,mine);
+    if(isHost){broadcast()}else{try{hostConn.send({t:'presence',presence:p})}catch{}}
+    emit()},
+   onPeers(cb){cbs.add(cb);return()=>cbs.delete(cb)},
+   async leave(){closed=true;try{hostConn?.close()}catch{}conns.forEach(({conn})=>{try{conn.close()}catch{}});try{peer.destroy()}catch{}}
+  };
+ }
+ function tryGuest(code){return new Promise(resolve=>{
+  const peer=new window.Peer(rndId());let done=false;
+  const finish=v=>{if(done)return;done=true;clearTimeout(timer);if(!v){try{peer.destroy()}catch{}}resolve(v)};
+  const timer=setTimeout(()=>finish(null),3500);
+  peer.on('error',()=>finish(null));
+  peer.on('open',()=>{const conn=peer.connect(hostId(code),{reliable:true});
+   conn.on('open',()=>{const lobby=makeLobby(peer,false,conn);
+    const wait=setTimeout(()=>finish(lobby),1200);
+    conn.on('data',d=>{if(d&&d.t==='snap'){clearTimeout(wait);finish(lobby)}});
+   });
+   conn.on('error',()=>finish(null));
+  });
+ })}
+ function tryHost(code){return new Promise(resolve=>{
+  const peer=new window.Peer(hostId(code));let done=false;
+  const finish=v=>{if(done)return;done=true;clearTimeout(timer);if(!v){try{peer.destroy()}catch{}}resolve(v)};
+  const timer=setTimeout(()=>finish(null),5000);
+  peer.on('error',()=>finish(null));
+  peer.on('open',()=>finish(makeLobby(peer,true,null)));
+ })}
+ return{
+  peers:()=>[],
+  async presence(){},
+  onConnection(cb){cb(true);return()=>{}},
+  onPeers(){return()=>{}},
+  async join(room){const code=String(room).replace(/^h-/,'');
+   const guest=await tryGuest(code);if(guest)return guest;
+   const host=await tryHost(code);if(host)return host;
+   const again=await tryGuest(code);if(again)return again;
+   throw new Error('peer-unavailable');
+  }
+ };
+}
+
 function makeNet(cb){
  let R=null,L=null,code=null,state='load',g=null,done=0,off=[],last=Date.now(),hold=0,beat=0,b=0,down=0,liveAt=0,pub='',open=null;
  const now=()=>Date.now(),rnd=n=>Math.floor(Math.random()*n),mk=()=>Array.from({length:8},()=>'abcdefghjkmnpqrstuvwxyz23456789'[rnd(31)]).join('');
@@ -69,7 +142,7 @@ function makeNet(cb){
   {const o=order().filter(x=>!x.me),t=teamsOf(o);me.g=t.filter(x=>x===0).length<=t.filter(x=>x===1).length?0:1}
   say({k:me.k,g:me.g,n:me.n,c:me.c,j:me.j,w:1,h:me.h||null,cfg:me.cfg,b:0});return true}
  const N={down:false,me,get state(){return state},get code(){return code},get room(){return get(LS,'tenun-room')||''},get game(){return g},order,cfg:()=>cfgOf(order()),leave:quit,
-  async init(){try{const r=await window.claude?.use?.('room');if(!r){state='off';return cb.state()}R=r;r.onConnection(c=>{if(state!=='dead'){state=c?'ok':'load';cb.state()}},()=>{state='dead';cb.state()});r.onPeers(()=>cb.list(),()=>{})}catch{state='off';cb.state()}},
+  async init(){try{const r=await window.claude?.use?.('room');if(r){R=r;r.onConnection(c=>{if(state!=='dead'){state=c?'ok':'load';cb.state()}},()=>{state='dead';cb.state()});r.onPeers(()=>cb.list(),()=>{});return}R=await makePeerRoom();state='ok';cb.state()}catch{state='off';cb.state()}},
   open:()=>R?R.peers().filter(p=>!p.sameTab).map(p=>p.presence.open).filter(o=>o&&cleanCode(o.c)&&MAPS[o.m]&&o.n>0&&o.n<NET.max).map(o=>({c:o.c,m:o.m,f:o.f===1?1:0,n:Math.floor(o.n),o:cleanNick(o.o)})).slice(0,8):[],
   async create(){for(let i=0;i<6;i++)if(await enter(String(1000+rnd(9000)),true))return;throw 'busy'},join:c=>enter(c,false),
   nick(v){me.n=cleanNick(v);put(LS,'tenun-nick',me.n);say({n:me.n})},side(g){me.g=g;say({g})},teams:()=>teamsOf(order()),pick(c){me.c=c;say({c})},conf(c){Object.assign(me.cfg,c);say({cfg:{...me.cfg}});listed()},
