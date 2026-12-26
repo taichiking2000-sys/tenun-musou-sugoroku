@@ -4,7 +4,7 @@ const $=i=>document.getElementById(i),SCR=['ttl','wm','sel','set','how','res','s
 const D=readLocal()||cleanSave({}),S=D.settings;let sSeen=JSON.stringify(S),localOk=true,cloud=null;
 const store=()=>{const t=Date.now(),n=JSON.stringify(S);if(n!==sSeen){sSeen=n;D.sat=t}D.at=t;localOk=writeLocal(saveText(D));cloud?.later()};
 const unlocked=i=>MAPS[i].ex?D.cleared>=5:i<=D.cleared,exN=()=>D.ex.reduce((a,b)=>a+b,0),prog=c=>`クリア${c}／5${exN()?`・Ex${exN()}／3`:''}`;
-let gen=0,match=null,V=null,mode='story',map=0,hero=0;
+let gen=0,match=null,V=null,mode='story',map=0,hero=0,startHook=null;
 const alive=()=>{const g=gen;return()=>g===gen};
 const wait=(ms,skip)=>new Promise(r=>{const a=alive(),go=()=>{if(a())r()};const t=setTimeout(go,ms/S.speed);if(skip)skip.onclick=()=>{clearTimeout(t);go()}});
 const show=id=>{SCR.forEach(s=>$(s).hidden=s!==id);$('game').hidden=id!==null;if(id)$(id).scrollTop=0};
@@ -66,10 +66,10 @@ const mini=makeMini($('mini'),{sfx,alive});
 const cam=()=>{$('bCam').textContent=V.isOver()?'追従カメラ':'全体カメラ'};
 
 /* ===== 対戦の開始と終わり ===== */
-async function start(G,resume){gen++;const g=gen;closeAll();map=G.map;mode=G.mode;hero=G.hero;match=new Match(G,ui,S);show(null);$('opt').innerHTML='';$('msg').textContent='';ui.hud();ctx();
- if(V.kind!==wantKind()&&!(V.kind==='2D'&&V.fell)){useView(wantKind());V.fell=V.kind==='2D'&&wantKind()==='3D'}else redraw();V.pause(false);bgm();
+async function start(G,resume,opt){opt=opt||{};if(startHook&&!resume&&!opt.net){const f=startHook;startHook=null;return f(G)}gen++;const g=gen;closeAll();map=G.map;mode=G.mode;hero=G.hero;match=new Match(G,opt.ui||ui,S);show(null);$('opt').innerHTML='';$('msg').textContent='';ui.hud();ctx();
+ if(V.kind!==wantKind()&&!(V.kind==='2D'&&V.fell)){useView(wantKind());V.fell=V.kind==='2D'&&wantKind()==='3D'}else redraw();V.pause(false);bgm();if(opt.onSetup)opt.onSetup();
  if(!resume){const b=BOSSES[MAPS[map].boss],p=G.players[3];V.setFollow(false);cam();const e=big(`<h2>${MAPS[map].name}</h2><div style="display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center">${fig(b.id)}<div><p style="font-size:14px">${b.title}</p><p class="f" style="font-size:26px">${b.name}</p>${b.rarity?`<p style="font-size:14px">レアリティ ${b.rarity}　難易度 ${b.level}</p>`:''}</div></div>${MAPS[map].gim?`<p style="font-size:14px;font-weight:500"><b>${MAPS[map].rule}</b>　${MAPS[map].ruleText}</p>`:''}<p>「${b.lines.enter}」</p>${G.players.filter(p=>p.kind==='ally').map(p=>`<div class="gd al">${port(p.id)}<p><b>${p.name}</b>（仲間）<br>${BOSSES[p.boss].join}</p></div>`).join('')}<p style="font-size:14px;font-weight:500">順番：${G.order.map(i=>G.players[i].name).join(' → ')}</p>${isNight(G)?'':guide('start')}<button class="pri">対戦開始</button>`);speak(b.lines.enter,b.id);await press(e.querySelector('button'));e.hidden=true}
- const r=await match.run();if(g===gen)result(r)}
+ const r=await match.run();if(g===gen){if(opt.onResult)opt.onResult(r);result(r)}}
 function closeAll(){['ban','say','ski','cut','big','mini','stp','ph'].forEach(i=>$(i).hidden=true);$('mini').innerHTML='';try{speechSynthesis?.cancel()}catch{}}
 function result(r){const G=match.G,b=BOSSES[MAPS[G.map].boss],h=G.players[0],hr=match.rank(h);let un='';D.done=G.id||0;D.game=null;D.gat=Date.now();
  if(G.mode==='story'&&r.clear&&!MAPS[G.map].ex&&D.cleared===G.map){D.cleared=G.map+1;un=G.map===3?'中央に「天運帝国」が出現した！':G.map===4?'天運を超えた者よ。Exステージ「神々の領域」が開かれ、これまでのボス5人が仲間になった！':`新マップ「${MAPS[G.map+1].name}」が解放された！`}store();
@@ -137,7 +137,11 @@ $('bMenu').onclick=()=>{if(!$('big').hidden)return;const e=document.createElemen
 cloud=makeCloud({text:()=>saveText(D),status:()=>chip(),remote:c=>{const a=D.cleared,g=D.game?.id;mergeSave(D,c,!!match);sSeen=JSON.stringify(S);localOk=writeLocal(saveText(D));speedName();chip();if(match||!V)return;if(!$('ttl').hidden){$('bRes').hidden=!D.game;if(D.cleared!==a)demo()}else if(!$('wm').hidden)world(mode);else if(!$('sav').hidden&&D.game?.id!==g)saves(title)}});
 const flush=()=>{if(D.at)cloud.now()};document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});addEventListener('pagehide',flush);addEventListener('online',flush);
 for(const u of[...BOSSES.filter(c=>!c.ex||unlocked(5)).map(c=>PIC[c.id].cut),...GUIDES.map(g=>`img/${g.img}.webp`)]){const i=new Image();i.src=u}
-speedName();window.TENUN={get G(){return match?.G},get V(){return V},D};
+/* オンライン対戦（online.js）用の観戦セットアップと状態反映 */
+function spectate(G){gen++;closeAll();map=G.map;mode=G.mode;hero=G.hero;match=new Match(G,ui,S);show(null);$('opt').innerHTML='';$('msg').textContent='';ui.hud();ctx();
+ if(V.kind!==wantKind()&&!(V.kind==='2D'&&V.fell)){useView(wantKind());V.fell=V.kind==='2D'&&wantKind()==='3D'}else redraw();V.pause(false);bgm()}
+function syncState(G2){if(!match)return;match.G=G2;ui.hud();V.focus(G2.cur)}
+speedName();window.TENUN={get G(){return match?.G},get V(){return V},D,ui,S,big,hideBig(){$('big').hidden=true},setStartHook(f){startHook=f},startNet(G,o){return start(G,false,{...o,net:1})},spectate,syncState,toTitle(){leave();title()}};
 const boot=()=>{useView(wantKind());V.fell=V.kind==='2D'&&wantKind()==='3D';title()};
 let bt=0;const once=()=>{if(!bt){bt=1;boot()}};setTimeout(once,2500);Promise.resolve(document.fonts?.load('40px "Reggae One"','＋−運具始日月！VS0123456789')).then(once,once);
 }
