@@ -42,7 +42,8 @@ function makeMini(root,{sfx,alive}){
   await count(S,()=>draw());tap=()=>{if(O[h].j<0&&!O[h].end){O[h].j=0;sfx('hop')}};
   await loop((d,t)=>{O.forEach((o,i)=>{if(o.end)return;if(t<o.delay)return;if(o.j>=0){o.j+=d;if(o.j>=J)o.j=-1}const u=HU[o.n];if(i!==h&&u!=null&&!o.miss[o.n]&&o.j<0&&u-o.x<V*J*.48)o.j=0;o.slow-=d;o.x+=V*(o.slow>0?.25:1)*d;if(u!=null&&o.x>=u){if(hgt(o)<.42){o.slow=1.200;(o.hits??={})[o.n]=1;if(i===h)sfx('bad')}o.n++}if(o.x>=L){o.x=L;o.end=t;if(i===h){tap=null;sfx('good')}}});draw(t);if(O[h].end&&t>O[h].end+1.200||t>24)return false});tap=null;
   return O.map(o=>-(Math.round((o.end||11+(L-o.x)/V+9)*100)/100))}];
- return async(g,P,title,sides,note)=>{const h=P.findIndex(p=>p.kind==='human'),au=P.map(p=>miniAuto(g,p.mini));if(h<0)return au;
+ const kit={root,stage,loop,txt,box,bg,count,sfx,setTap:f=>tap=f};
+ return Object.assign(async(g,P,title,sides,note)=>{const h=P.findIndex(p=>p.kind==='human'),au=P.map(p=>miniAuto(g,p.mini));if(h<0)return au;
   root.hidden=false;const mem=l=>l.map(p=>`<span>${port(p.id)}<b>${p.name}</b></span>`).join('');
   root.innerHTML=`<div class="mcard"><p class="fmt">${title}</p><h2>${MINI_NAMES[g]}</h2><div class="mt">${sides?`<div class="tb">${mem(sides[0])}</div><i>VS</i><div class="tr">${mem(sides[1])}</div>`:P.length===2?`<div class="tb">${mem([P[0]])}</div><i>VS</i><div class="tr">${mem([P[1]])}</div>`:`<div>${mem(P)}</div>`}</div><p>${MINI_RULE[g]}</p>${note?`<p><b>${note}</b></p>`:''}<button class="pri">はじめる</button></div>`;
-  await new Promise(r=>$('button').onclick=()=>{sfx('tap');r()});const s=await G[g](P,h,au);root.hidden=true;root.innerHTML='';return s}}
+  await new Promise(r=>$('button').onclick=()=>{sfx('tap');r()});const s=await G[g](P,h,au);root.hidden=true;root.innerHTML='';return s},{kit})}

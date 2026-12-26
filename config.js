@@ -14,7 +14,6 @@ const GUIDES=[
   chest:'宝箱です。3つのうち1つをお選びください。',other:'さて、何を引き当てるでしょう。',boost:'残りわずかです。運命は、まだ決まっていません。',bonus:'ボーナススターを発表いたします。',
   story:'ボスより上の順位でゴールすれば、次のマップが解放されます。',party:'ストーリーで解放したマップを、ご自由にどうぞ。'},
   ex:{turn:'神々の夜です。…どうか、最後まで盤上に立っていてください。'},
-  ally:{id:'tenun',turn:'神々の夜です。…兄さまが味方とは、心強いですね。'},
   special:{map:4,turn:'兄さまの時間が参りました。…案内役ですので、手加減はお願いしません。'}}];
 
 /* プレイアブル（名前は仮名。ここを書き換えれば全画面に反映） */
@@ -31,26 +30,22 @@ const BOSSES=[
           {key:'guard',kind:'guard',name:'王の盾',desc:'赤マスの効果を無効化',rate:.25,uses:99,cd:1},
           {key:'foresight',kind:'foresight',name:'王の先読み',desc:'先の展開を読んで行動を選ぶ',rate:.20,uses:99,cd:1}],
   ult:{key:'ult',kind:'march',name:'王の号令',desc:'コイン＋8、この手番の移動＋3',rate:.6,uses:1,cd:0,coins:8,add:3},
-  join:'今度はきみの力になるよ。王の一手、味方として見せよう。',
   lines:{enter:'ようこそ、お城の浮島へ！ サイコロの王が相手だよ。',dice:'王家のサイコロよ、道を示して！',hinder:'ごめんね、これも王の務めなんだ。',ult:'王の号令である。全軍、前進せよ！',win:'王座はまだ譲れないな。',lose:'見事だよ。きみに道を開けよう。'}},
  {id:'volga',name:'ヴォルガ',title:'炎獄竜',color:'#e0521c',dice:[1,1,4,5,6,6],diceName:'炎獄のサイコロ',iq:.65,mini:.48,
   skills:[{key:'burn',kind:'burn',name:'灼熱の息',desc:'先頭の相手の前方2マスを赤マスに変える',rate:.25,uses:3,cd:3,n:2},
           {key:'haste',kind:'haste',name:'炎の翼',desc:'3位以下のとき移動を最大1.5倍',rate:.40,uses:99,cd:2,mult:1.5,minRank:3}],
   ult:{key:'ult',kind:'erupt',name:'獄炎大噴火',desc:'相手全員のコインを5枚燃やす',rate:.6,uses:1,cd:0,coins:5},
-  join:'グハハ！ 神だろうと何だろうと、まとめて燃やす！',
   lines:{enter:'グオオ！灰になりたい奴はどいつだ！',dice:'燃えろ、我が賽！',hinder:'その道、焼き払ってやる！',ult:'大地よ吼えろ！獄炎大噴火！',win:'骨まで灰だ！グハハ！',lose:'ぬう…俺の炎が、消えただと。'}},
  {id:'frostia',name:'フロスティア',title:'氷結女王',color:'#3aa7cf',dice:[3,3,3,4,4,5],diceName:'氷晶のサイコロ',iq:.75,mini:.52,
   skills:[{key:'freeze',kind:'freeze',name:'氷結の口づけ',desc:'上位の相手1人の次の移動を半分にする',rate:.30,uses:4,cd:3},
           {key:'guard',kind:'guard',name:'氷の鏡',desc:'赤マスの効果を無効化',rate:.35,uses:99,cd:0}],
   ult:{key:'ult',kind:'zero',name:'絶対零度',desc:'相手全員の次の移動を半分にし、コイン＋6',rate:.65,uses:1,cd:0,coins:6},
-  join:'神さまを凍らせるのも、悪くないわね。',
   lines:{enter:'静かに。この雪原では、吐息さえ凍るの。',dice:'凍てつく賽よ、舞いなさい。',hinder:'少し、眠っていて。',ult:'時よ凍れ。絶対零度。',win:'美しい結末ね。',lose:'溶かされてしまったわ…温かいのね、あなた。'}},
  {id:'zelgadia',name:'ゼルガディア',title:'闇盤魔王',color:'#7a35b0',dice:[2,3,3,4,5,6],diceName:'魔王のサイコロ',iq:.85,mini:.57,
   skills:[{key:'drain',kind:'drain',name:'闇の簒奪',desc:'最上位の相手からコインを5枚奪う',rate:.25,uses:4,cd:3,n:5},
           {key:'fate',kind:'fate',name:'魔王の凶眼',desc:'サイコロの出目を最適な値に選ぶ',rate:.20,uses:99,cd:4},
           {key:'reshape',kind:'reshape',name:'闇の刻印',desc:'マスを1つ書き換える',rate:.30,uses:4,cd:3,n:1}],
   ult:{key:'ult',kind:'dark',name:'暗黒盤面',desc:'相手全員からコインを4枚奪い、3マスを赤に染める',rate:.7,uses:1,cd:0,coins:4,n:3},
-  join:'勘違いするな。奴らが気に食わんだけだ。',
   lines:{enter:'来たか、光の者ども。この盤は闇のものだ。',dice:'闇よ、数を示せ。',hinder:'絶望の味はどうだ？',ult:'世界よ、黒に沈め。暗黒盤面！',win:'光など、はじめから無かったのだ。',lose:'馬鹿な…だが真の支配者は、我ではない…。'}},
  {id:'tenun',name:'天運無双',title:'万象を支配するゲームマスター',rarity:'GOD',level:'測定不能',color:'#a3121f',dice:[2,3,4,4,5,7],diceName:'天運のサイコロ',iq:.90,mini:.62,
   skills:[{key:'fate',kind:'fate',name:'天運支配',desc:'サイコロの出目を最適な値に選ぶ',rate:.30,uses:99,cd:4},
@@ -60,7 +55,6 @@ const BOSSES=[
           {key:'foresight',kind:'foresight',name:'未来視',desc:'先の展開を読んで最適行動を選ぶ',rate:.50,uses:99,cd:0},
           {key:'reshape',kind:'reshape',name:'盤上創造',desc:'マスの効果を最大2マス変更する',rate:.35,uses:99,cd:4,n:2}],
   ult:{key:'ult',kind:'saihai',name:'神の采配',desc:'スターで負けているときだけ発動。コイン＋12、スターを前方へ配置する（交換にはコインが必要）',rate:.8,uses:1,cd:0,coins:12,ahead:6},
-  join:'神よ。この盤上の理を定めるのは、我だ。',
   lines:{enter:'この盤上に、偶然など存在しない。',dice:'運命よ、我に従え。',hinder:'その程度で我を止められると思ったか？',ult:'世界の理を書き換えよう。神の采配！',win:'勝利ではない。必然だ。',lose:'面白い……我の運命を超える者がいたとはな。'}},
  /* ---- Exステージの三柱（ex:1）。天運無双を倒すと3人同時に解放 ---- */
  {id:'shiva',ex:1,name:'シヴァ',title:'破壊と再生の神',rarity:'EX',level:'破壊級',color:'#4f7fae',dice:[3,3,3,6,6,9],diceName:'三叉のサイコロ',iq:.97,mini:.72,startStars:0,startCoins:10,
@@ -91,7 +85,7 @@ const BOSSES=[
   lines:{enter:'よう！ おれの嵐に、ついて来られるか？',dice:'八雲立つ！ 行けぇっ！',hinder:'ははっ、甘い甘い！',ult:'吹き荒れろ！ 天も地もひっくり返せ！ 八雲大嵐！',win:'はーっはっは！ 大蛇のほうが手ごわかったぜ！',lose:'やるじゃねえか！ この剣にかけて、おまえを認めるぜ！'}}];
 
 const BALANCE={
- starPrice:20,startCoins:10,maxItems:3,boostTurns:5,
+ starPrice:20,ghostPrice:50,startCoins:10,maxItems:3,boostTurns:5,
  blue:3,red:3,boostMul:2,vsStake:10,vsStakeBoost:15,startBonus:5,
  phaseTurns:3,skyTiles:3,sunCoins:5,moonSteal:5,dayGift:5,
  rebirth:{destroy:2,revive:1,bloom:1},blaze:{len:5,dmg:5},storm:{winds:[2,-1,-2],bolt:4},   // Exマップの特別ルール
@@ -102,7 +96,7 @@ const BALANCE={
  comMini:[.30,.46,.62],comIq:[.35,.65,.9],bossMiniShift:[-.12,0,.08],bossMiniCap:.62,exMiniShift:[-.08,0,.04],exAwake:{tenun:.10,zelgadia:.05}, // 強い元ボスを自分で操作すると、神のミニゲームの腕前が上がる
  bossIqShift:[-.2,0,.05]};
 
-const DEFAULTS={turns:15,diff:1,speed:1,bgm:true,se:true,voice:false,view:'auto',allies:[4,3],skills:{}};
+const DEFAULTS={turns:15,diff:1,speed:1,bgm:true,se:true,voice:false,view:'auto',skills:{}};
 const DIFFS=['やさしい','ふつう','つよい'],TURNS=[10,15,20],SPEEDS=[[1,'ふつう'],[1.7,'はやい'],[3,'最速']];
 
 const SPACES={
@@ -122,7 +116,12 @@ const ITEMS={
  chain:{n:'鉛のくさり',d:'相手1人の次の移動を−3',c:'#5b6472',t:'鎖',w:3},
  dbl:{n:'ダブルダイス',d:'サイコロを2個ふる',c:'#2478e6',t:'倍',w:3},
  boots:{n:'韋駄天ブーツ',d:'この手番の移動＋3',c:'#22a84a',t:'走',w:3},
- shield:{n:'守りの札',d:'次に受ける妨害・赤マスを1回防ぐ',c:'#8b3fd1',t:'守',w:2}};
+ shield:{n:'守りの札',d:'次に受ける妨害・赤マスを1回防ぐ',c:'#8b3fd1',t:'守',w:2},
+ wbox:{n:'ワープボックス',d:'相手1人を選び、その人のいるマスへ移動',d2:'味方のいるマスへ移動',c:'#0f8f9c',t:'箱',w:2},
+ bell:{n:'ゴーストベル',d:'相手のコインを半分奪う。50枚払うとスターを1つ奪う',c:'#5a3fa8',t:'霊',w:1},
+ x2:{n:'2倍カード',d:'この手番、スターを一度に2個交換できる（コイン40枚）',c:'#d0386f',t:'２',w:2}};
+/* 2on2対戦のチーム */
+const TEAMS=[{n:'蒼チーム',s:'蒼',c:'#2f86ea'},{n:'紅チーム',s:'紅',c:'#e6402f'}];
 
 const MAPS=[
  {name:'お城の浮島',boss:0,sky:['#2f8fe8','#d6f3ff'],fog:'#c9ecff',ground:'#79c84f',rock:'#b98a5a',river:'#3fb8f0',deco:'tree',part:'#ffffff',light:'#fff3d6',amb:.75,
@@ -144,4 +143,4 @@ const MAPS=[
 
 /* 自分で操作できる全キャラ（0〜3=主人公、4〜8=仲間になった元ボス。能力はボスのときの値をそのまま使う） */
 const ROSTER=[...HEROES,...BOSSES.filter(b=>!b.ex)],bossOf=h=>BOSSES.indexOf(ROSTER[h]);
-if(typeof module!=='undefined')module.exports={ROSTER,bossOf,NORMAL_DICE,GUIDES,HEROES,BOSSES,BALANCE,DEFAULTS,DIFFS,TURNS,SPEEDS,SPACES,ITEMS,MAPS};
+if(typeof module!=='undefined')module.exports={ROSTER,bossOf,NORMAL_DICE,GUIDES,HEROES,BOSSES,BALANCE,DEFAULTS,DIFFS,TURNS,SPEEDS,SPACES,ITEMS,TEAMS,MAPS};
