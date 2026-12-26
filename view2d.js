@@ -1,0 +1,31 @@
+/* WebGLが使えないときの2D盤面。3D版と同じ命令で動く */
+function makeView2D(host,opt){
+ let N,M,pcs=[],svg,over=true,cur=0,star=0,gen=0;const X=n=>[n.x*10,n.z*10-n.y*4],q=s=>svg.querySelector(s);
+ const tween=(ms,f)=>new Promise(r=>{const g=gen,d=ms/opt.speed(),t0=performance.now(),k=t=>{if(g!==gen)return;const u=Math.min(1,Math.max(0,(t-t0)/d));f(u);u<1?requestAnimationFrame(k):r()};requestAnimationFrame(k)});
+ const outline=ex=>{let d='';for(let i=0;i<=72;i++){const[x,z]=polar(M,i/72*Math.PI*2,ex);d+=(i?'L':'M')+(x*10).toFixed(1)+' '+(z*10).toFixed(1)}return d+'Z'};
+ const tile=(n,t,i)=>{const[x,y]=X(n),s=SPACES[t];return n.t==='S'?`<g>${['#ff4d5a','#ffb03a','#ffe14a','#4fd86a','#3ac0ff','#fff'].map((c,j)=>`<circle cx="${x}" cy="${y}" r="${13-j*2}" fill="${c}"/>`).join('')}</g>`:`<g><rect x="${x-9}" y="${y-6}" width="18" height="18" rx="4" fill="#0004"/><rect x="${x-9}" y="${y-9}" width="18" height="18" rx="4" fill="#fff"/><rect x="${x-7.500}" y="${y-7.500}" width="15" height="15" rx="3" fill="${s.c}"/><text x="${x}" y="${y+3.800}" font-size="${t==='v'?8:10.500}" text-anchor="middle" fill="#fff" font-family="Reggae One,sans-serif">${s.t}</text></g>`};
+ const slot=i=>{const p=pcs[i],same=pcs.filter(o=>o.pos===p.pos),k=same.indexOf(p),[x,y]=X(N[p.pos]);return[x+(k-(same.length-1)/2)*9,y-2]};
+ const put=(i,x,y,s=1)=>pcs[i].el.setAttribute('transform',`translate(${x} ${y}) scale(${s})`);
+ const settle=()=>pcs.forEach((_,i)=>put(i,...slot(i)));
+ const setStar=(i,dy=0,s=1)=>{star=i;const[x,y]=X(N[i]);q('#v2s').setAttribute('transform',`translate(${x} ${y-15+dy}) scale(${s})`)};
+ function fit(){const[t,b]=opt.inset();host.style.setProperty('--t2',t+'px');host.style.setProperty('--b2',b+'px');view()}
+ function view(){if(!svg)return;if(over||!pcs[cur])svg.setAttribute('viewBox','-150 -135 300 260');else{const[x,y]=X(N[pcs[cur].pos]);svg.setAttribute('viewBox',`${x-75} ${y-70} 150 130`)}}
+ function build(o){gen++;M=MAPS[o.map];N=buildBoard(o.map);cur=0;over=true;const A=X(N[N.fork]),B=X(N[N.join]),br=[...Array(21)].map((_,i)=>{const u=i/20,a=Math.sin(u*Math.PI);return[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u+a*2.200]});
+  host.innerHTML=`<div class="v2" style="background:linear-gradient(${M.sky[0]},${M.sky[1]})"><svg viewBox="-150 -135 300 260" role="img" aria-label="盤面（2D表示）"><path d="${outline(2.500)}" transform="translate(0 12)" fill="${M.rock}"/><path d="${outline(2.500)}" fill="${M.ground}"/><path d="M8 0Q24 30 8 60T12 118" stroke="${M.river}" stroke-width="16" fill="none"/><g transform="translate(-60 -92)">${ISLES[o.map].replace(/^.*?<ellipse[^>]*>/s,'')}</g>
+  <rect id="v2n" x="-600" y="-600" width="1200" height="1200" fill="#0b1150"/><g id="v2k"></g><g id="v2b">${['#ff4d5a','#ff9a3a','#ffe14a','#4fd86a','#3ac0ff','#5a6cff','#c25aff'].map((c,i)=>`<path d="M${br.map(p=>`${p[0].toFixed(1)} ${(p[1]+(i-3)*2.600).toFixed(1)}`).join('L')}" stroke="${c}" stroke-width="2.800" fill="none"/>`).join('')}</g>
+  <path d="M${[...Array(N.main+1)].map((_,i)=>X(N[i%N.main]).map(v=>v.toFixed(1)).join(' ')).join('L')}" stroke="#fff9" stroke-width="5" fill="none"/>
+  <g id="v2t">${N.map((n,i)=>tile(n,o.types[i],i)).join('')}</g><g id="v2z"></g><g id="v2m"></g><g id="v2s"><circle r="13" fill="#ffe27a99"/><path transform="translate(-11 -11) scale(.92)" d="M12 1l3.300 7 7.700 1-5.600 5.300L18.800 22 12 18.200 5.200 22l1.400-7.700L1 9l7.700-1z" fill="#ffc928" stroke="#8a5a00"/></g>
+  <g id="v2p">${o.players.map(p=>`<g><ellipse rx="8" ry="3" fill="#0005"/><circle cy="-10" r="10.500" fill="${p.color}"/><svg x="-10" y="-21" width="20" height="20" viewBox="0 0 100 100">${ART[p.id]}</svg></g>`).join('')}</g></svg><div class="v2d" hidden></div></div>`;
+  svg=host.querySelector('svg');pcs=o.players.map((p,i)=>({pos:p.pos,el:svg.querySelector('#v2p').children[i]}));settle();setStar(o.star);if(o.boost)boost(true);night(o.night);fit()}
+ function night(b){q('#v2n').style.opacity=b?.58:0;q('#v2b').style.opacity=b?.1:1;N.forEach((n,i)=>{if(n.short)q('#v2t').children[i].style.opacity=b?.3:1});host.firstChild.classList.toggle('ngt',!!b);q('#v2k').innerHTML=b?'<circle cx="-118" cy="-104" r="13" fill="#fff0b8"/><circle cx="-112" cy="-108" r="11" fill="#26306e"/>':'<circle cx="-118" cy="-104" r="12" fill="#ffb01f" stroke="#ffe27a" stroke-width="4"/>';return tween(500,()=>{})}
+ function boost(b){host.firstChild?.classList.toggle('bo',b)}
+ const ro=new ResizeObserver(()=>svg&&fit());ro.observe(host);
+ return{kind:'2D',build,fit,settle,boost,night,pause(){},focus(i){cur=i;view()},overview(){over=!over;view();return over},setFollow(f){over=!f;view()},isOver:()=>over,
+  tiles(t,ch){(ch||t.map((_,i)=>i)).forEach(i=>{if(N[i].t==='S')return;const o=q('#v2t').children[i].style.opacity;q('#v2t').children[i].outerHTML=tile(N[i],t[i],i);q('#v2t').children[i].style.opacity=o})},
+  zone(l){q('#v2z').innerHTML=l.map(i=>{const[x,y]=X(N[i]);return`<path d="M${x-12} ${y+9}q-3-14 5-22 1 8 5 9 1-9 6-14 1 10 5 13 3-3 3-7 6 12 0 21z" fill="#ff5a0a" opacity=".72"/>`}).join('')},
+  mark(l){q('#v2m').innerHTML=l.map(i=>{const[x,y]=X(N[i]);return`<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#fff" stroke-width="3"/>`}).join('')},
+  async star(i,an){if(!an)return setStar(i);await tween(350,u=>setStar(star,-u*40,1-u*.8));setStar(i);await tween(500,u=>setStar(i,-(1-u)*40,.2+u*.8))},
+  async hop(i,a,b){const s=slot(i);pcs[i].pos=b;const e=X(N[b]);await tween(260,u=>put(i,s[0]+(e[0]-s[0])*u,s[1]+(e[1]-2-s[1])*u-Math.sin(u*Math.PI)*12));if(!over)view();opt.sfx?.('hop')},
+  async warp(i,to){const s=slot(i);await tween(250,u=>put(i,...s,1-u*.95));pcs[i].pos=to;await tween(250,u=>put(i,...slot(i),.05+u*.95));settle();view()},
+  async roll(i,f,ix){const d=host.querySelector('.v2d');d.hidden=false;opt.sfx?.('roll');await tween(900,u=>{if(u<1){d.textContent=f[Math.floor(performance.now()/70)%6];d.style.transform=`translate(-50%,-50%) rotate(${(1-u)*720}deg)`}});d.textContent=f[ix];d.style.transform='translate(-50%,-50%)';opt.sfx?.('dice');opt.pip?.(f[ix]);await tween(600,()=>{});d.hidden=true},
+  fx(i,k){const c=svg.querySelector('#v2p').children[i].querySelector('circle');const o=c.getAttribute('stroke');c.setAttribute('stroke',k==='bad'?'#8b3fd1':'#ffe27a');c.setAttribute('stroke-width',5);setTimeout(()=>{c.removeAttribute('stroke')},500)}}}
